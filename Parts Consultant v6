@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pocket Parts Manager – v3.2 (Final + Mobile Upload Patches)</title>
+  <meta name="theme-color" content="#0ea5e9">
+  <style>
+    :root{
+      --bg: #f6f7fb;             /* light background */
+      --card: #ffffff;           /* card surface */
+      --muted: #6b7280;          /* gray-500 */
+      --text: #0f172a;           /* slate-900 */
+      --border: #e5e7eb;         /* gray-200 */
+      --accent: #0ea5e9;         /* sky-500 */
+      --accent-2: #8b5cf6;       /* violet-500 */
+      --accent-3: #10b981;       /* emerald-500 */
+      --warn: #f59e0b;           /* amber-500 */
+      --bad: #ef4444;            /* red-500 */
+      --good:#22c55e;            /* green-500 */
+      --shadow: 0 10px 30px rgba(2,6,23,.08);
+      --radius: 16px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif;background:var(--bg);color:var(--text)}
+    h1,h2,h3{margin:0 0 8px}
+
+    /* Header */
+    .topbar{position:sticky;top:0;z-index:20;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;padding:14px 16px;box-shadow:var(--shadow)}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand .logo{font-size:26px}
+    .brand .title{display:flex;flex-direction:column}
+    .brand h1{font-size:18px;font-weight:800}
+    .brand .subtitle{font-size:12px;opacity:.9}
+
+    /* Layout */
+    .container{max-width:1100px;margin:16px auto;padding:0 12px 84px;position:relative;z-index:1}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);transition:transform .2s ease, box-shadow .2s ease}
+    .card:hover{transform:translateY(-2px);}
+    .muted{color:var(--muted)}
+    .tiny{font-size:12px}
+    .small{font-size:13px}
+
+    .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+    .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+
+    /* Buttons */
+    .btn{appearance:none;border:none;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}
+    .btn.primary{background:var(--accent);color:#fff}
+    .btn.ghost{background:#fff;border:1px solid var(--border);color:var(--text)}
+    .btn:active{transform:translateY(1px)}
+
+    /* File drop */
+    .file-drop{display:flex;align-items:center;justify-content:center;border:2px dashed var(--border);border-radius:var(--radius);padding:18px 14px;cursor:pointer;background:linear-gradient(180deg,#fff, #fafafa); min-height:72px; text-align:center}
+    .file-drop input{display:none}
+
+    /* Pills */
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--border);font-size:11px}
+    .pill.good{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+    .pill.warn{background:#fffbeb;color:#78350f;border-color:#fde68a}
+    .pill.bad{ background:#fef2f2;color:#7f1d1d;border-color:#fecaca}
+    .pill.mid{ background:#eff6ff;color:#1e3a8a;border-color:#93c5fd}
+
+    /* Table */
+    .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px;background:#fff}
+    table{width:100%;border-collapse:separate;border-spacing:0}
+    thead th{position:sticky;top:0;background:#f8fafc;color:#334155;font-size:12px;text-align:left;padding:10px;border-bottom:1px solid var(--border)}
+    tbody td{border-bottom:1px solid var(--border);padding:10px;font-size:13px}
+    tbody tr:hover{background:#fafafa}
+
+    /* Bottom navigation */
+    .nav{position:fixed;left:0;right:0;bottom:0;height:64px;background:#fff;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);z-index:30}
+    .nav button{background:transparent;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted);gap:2px;font-weight:600}
+    .nav button.active{color:var(--accent)}
+    .nav button .ico{display:block;margin-bottom:2px}
+    .nav button svg{width:28px;height:28px}
+    .nav button.active svg{filter: drop-shadow(0 2px 6px rgba(14,165,233,.35));}
+
+    /* Floating Action Button */
+    .fab{position:fixed;right:18px;bottom:84px;width:56px;height:56px;border-radius:50%;background:linear-gradient(180deg,var(--accent-2),var(--accent));color:#fff;border:none;font-weight:900;font-size:22px;box-shadow:0 12px 24px rgba(2,6,23,.22);cursor:pointer;z-index:35}
+
+    /* Sections */
+    .section{display:none;gap:12px}
+    .section.active{display:grid}
+
+    /* Animations */
+    .fade-in{animation:fade .25s ease-out}
+    @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+    /* Inputs */
+    .input{width:100%;background:#fff;border:1px solid var(--border);border-radius:12px;color:var(--text);padding:10px}
+
+    /* Decorative automotive background */
+    .decor svg{position:fixed;pointer-events:none;opacity:.08;z-index:0}
+    .decor .gear{right:-40px;bottom:54px;width:280px;height:280px}
+    .decor .piston{left:-20px;top:70px;width:220px;height:220px}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🧰</div>
+      <div class="title">
+        <h1>Pocket Parts Manager</h1>
+        <div class="subtitle">GL ↔ Inventory reconciliation • Variance diagnosis • Prevention</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Decorative SVGs for automotive flair -->
+  <div class="decor" aria-hidden="true">
+    <!-- Stylized piston -->
+    <svg class="piston" viewBox="0 0 200 200">
+      <defs>
+        <linearGradient id="gradPiston" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0%" stop-color="#8b5cf6"/>
+          <stop offset="100%" stop-color="#0ea5e9"/>
+        </linearGradient>
+      </defs>
+      <rect x="30" y="20" width="140" height="60" rx="10" fill="url(#gradPiston)"/>
+      <rect x="85" y="80" width="30" height="60" rx="6" fill="url(#gradPiston)"/>
+      <circle cx="100" cy="150" r="24" fill="none" stroke="url(#gradPiston)" stroke-width="10"/>
+    </svg>
+
+    <!-- Stylized gear -->
+    <svg class="gear" viewBox="0 0 200 200">
+      <defs>
+        <linearGradient id="gradGear" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0%" stop-color="#10b981"/>
+          <stop offset="100%" stop-color="#0ea5e9"/>
+        </linearGradient>
+      </defs>
+      <circle cx="100" cy="100" r="40" fill="none" stroke="url(#gradGear)" stroke-width="16"/>
+      <!-- Teeth -->
+      <g fill="url(#gradGear)" transform="translate(100,100)">
+        <rect x="-10" y="-86" width="20" height="24" rx="4"/>
+        <rect x="-10" y="62" width="20" height="24" rx="4"/>
+        <rect x="62" y="-10" width="24" height="20" rx="4"/>
+        <rect x="-86" y="-10" width="24" height="20" rx="4"/>
+        <rect x="44" y="-70" width="18" height="22" rx="4" transform="rotate(45)"/>
+        <rect x="-62" y="-70" width="18" height="22" rx="4" transform="rotate(-45)"/>
+        <rect x="44" y="48" width="18" height="22" rx="4" transform="rotate(135)"/>
+        <rect x="-62" y="48" width="18" height="22" rx="4" transform="rotate(-135)"/>
+      </g>
+    </svg>
+  </div>
+
+  <main class="container">
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="section active fade-in">
+      <div class="card">
+        <h2>Summary</h2>
+        <p class="tiny muted">Run <b>Analyze</b> to update these tiles. Add files from the Uploads tab.</p>
+        <div id="summaryGrid" class="grid-3"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Quick actions</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button id="openUploads1" class="btn ghost">Add files</button>
+            <button id="downloadTemplates1" class="btn ghost">Download templates</button>
+            <button id="printReport1" class="btn ghost">Print report</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Status</h3>
+          <div id="statusBadges" class="small" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- UPLOADS -->
+    <section id="tab-uploads" class="section fade-in">
+      <div class="card">
+        <h2>Required files</h2>
+        <div class="grid-2">
+          <label class="file-drop">GL Inquiry / Trial Balance CSV
+            <input id="file_gl" type="file" accept=".csv,text/csv,application/vnd.ms-excel,application/csv,text/plain" />
+          </label>
+          <label class="file-drop">Inventory Detail CSV (QOH, Cost, Last Sold, Sales 12M)
+            <input id="file_inv" type="file" accept=".csv,text/csv,application/vnd.ms-excel,application/csv,text/plain" />
+          </label>
+        </div>
+        <p class="tiny muted">Minimum to run: GL + Inventory. Everything below improves diagnosis.</p>
+      </div>
+
+      <div class="card">
+        <h2>Optional files</h2>
+        <div class="grid-3">
+          <label class="file-drop">Receiving Detail CSV
+            <input id="file_recv" type="file" accept=".csv,text/csv,application/vnd.ms-excel,application/csv,text/plain" />
+          </label>
+          <label class="file-drop">RO Parts Issues CSV
+            <input id="file_ro" type="file" accept=".csv,text/csv,application/vnd.ms-excel,application/csv,text/plain" />
+          </label>
+          <label class="file-drop">SOP / Deposits CSV
+            <input id="file_sop" type="file" accept=".csv,text/csv,application/vnd.ms-excel,application/csv,text/plain" />
+          </label>
+          <label class="file-drop">EOM Reconciliation CSV
+            <input id="file_recon" type="file" accept=".csv,text/csv,application/vnd.ms-excel,application/csv,text/plain" />
+          </label>
+          <label class="file-drop">Returns / RGA / Transfers CSV
+            <input id="file_ret" type="file" accept=".csv,text/csv,application/vnd.ms-excel,application/csv,text/plain" />
+          </label>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <button id="downloadTemplates" class="btn ghost">Download CSV templates</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINDINGS -->
+    <section id="tab-findings" class="section fade-in">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div>
+            <h2>Variance reconciliation</h2>
+            <p class="tiny muted">GL vs Subledger vs Recon. Click Export to get a CSV you can share.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="exportFindings" class="btn primary">Export findings</button>
+            <button id="printReport" class="btn ghost">Print</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:10px">
+          <table id="varianceTable"><thead></thead><tbody></tbody></table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Recommended actions</h3>
+          <div id="actionList" class="list"></div>
+        </div>
+        <div class="card">
+          <h3>Prevention playbook</h3>
+          <ul id="preventionList" class="list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="section fade-in">
+      <div class="card">
+        <h2>Rules & thresholds</h2>
+        <div class="grid-3" style="margin-top:8px">
+          <label>Obsolete if no sale in (months)
+            <input id="set_obsoleteMonths" class="input" type="number" min="1" max="60" step="1"/>
+          </label>
+          <label>Overstock months of cover >
+            <input id="set_overstockMonths" class="input" type="number" min="1" max="60" step="1"/>
+          </label>
+          <label>Understock target days of cover
+            <input id="set_understockTargetDays" class="input" type="number" min="1" max="365" step="1"/>
+          </label>
+          <label>SOP aging (days)
+            <input id="set_sopAgingDays" class="input" type="number" min="1" max="120" step="1"/>
+          </label>
+          <label>High-value threshold ($)
+            <input id="set_highValue" class="input" type="number" min="0" step="1"/>
+          </label>
+          <label>Close period date (YYYY-MM-DD)
+            <input id="set_closeDate" class="input" type="text" placeholder="2025-08-31"/>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Account mapping (regex match)</h2>
+        <p class="tiny muted">Match by Account or Name (case-insensitive). Example: <span class="pill mid">inventory|inv asset</span></p>
+        <div class="grid-3" style="margin-top:8px">
+          <label>Inventory asset accounts
+            <input id="acc_inventory" class="input" type="text" placeholder="inventory|parts inv|inv asset"/>
+          </label>
+          <label>GRNI / Receiving accrual
+            <input id="acc_grni" class="input" type="text" placeholder="grni|receiving|accrual"/>
+          </label>
+          <label>WIP / Repair Orders
+            <input id="acc_wip" class="input" type="text" placeholder="wip|repair order|ro"/>
+          </label>
+          <label>Obsolescence reserve
+            <input id="acc_obsol" class="input" type="text" placeholder="obsol|reserve|allowance"/>
+          </label>
+          <label>Core inventory / core liability
+            <input id="acc_core" class="input" type="text" placeholder="core|cores"/>
+          </label>
+          <label>Customer deposits / SOP deposits
+            <input id="acc_deposits" class="input" type="text" placeholder="deposit|unearned|sop"/>
+          </label>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <button id="saveSettings" class="btn primary">Save settings</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Paste CSV Dialog -->
+    <dialog id="pasteDialog" style="border:none;border-radius:16px;max-width:720px;width:92%;padding:0">
+      <form method="dialog" class="card" style="margin:0">
+        <h3 style="margin-bottom:8px">Paste CSV</h3>
+        <p class="tiny muted" style="margin-top:-4px">Paste raw CSV rows (first line = headers).</p>
+        <div class="grid-2" style="margin:8px 0">
+          <label>Target slot
+            <select id="pasteTarget" class="input">
+              <option value="gl">GL Inquiry / Trial Balance</option>
+              <option value="inv">Inventory Detail</option>
+              <option value="recv">Receiving Detail</option>
+              <option value="ro">RO Parts Issues</option>
+              <option value="sop">SOP / Deposits</option>
+              <option value="recon">EOM Reconciliation</option>
+              <option value="ret">Returns / RGA / Transfers</option>
+            </select>
+          </label>
+        </div>
+        <textarea id="pasteText" class="input" rows="10" placeholder="Account,Name,Balance&#10;1200,Parts Inventory,250000"></textarea>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+          <button value="cancel" class="btn ghost">Cancel</button>
+          <button id="pasteApply" value="default" class="btn primary">Load CSV</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="nav">
+    <button data-tab="dashboard" class="active">
+      <span class="ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v9h5v-6h4v6h5v-9"/></svg>
+      </span>
+      <span class="tiny">Home</span>
+    </button>
+    <button data-tab="uploads">
+      <span class="ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3"/><path d="m7 8 5-5 5 5"/><rect x="3" y="16" width="18" height="5" rx="2"/></svg>
+      </span>
+      <span class="tiny">Uploads</span>
+    </button>
+    <button data-tab="findings">
+      <span class="ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 14v-3"/><path d="M12 17V7"/><path d="M17 14v-6"/></svg>
+      </span>
+      <span class="tiny">Findings</span>
+    </button>
+    <button data-tab="settings">
+      <span class="ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.65 1.65 0 0 0 15 19.4a1.65 1.65 0 0 0-1 .6 1.65 1.65 0 0 1-2 0 1.65 1.65 0 0 0-1-.6 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-.6-1 1.65 1.65 0 0 1 0-2 1.65 1.65 0 0 0 .6-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06A2 2 0 1 1 6.94 5.3l.06.06A1.65 1.65 0 0 0 8 6a1.65 1.65 0 0 0 1-.6 1.65 1.65 0 0 1 2 0A1.65 1.65 0 0 0 12 6c.39 0 .76-.12 1.06-.34l.06-.06A2 2 0 1 1 15.94 5.3l-.06.06c-.26.26-.46.57-.6.9.29.26.51.59.62.97.11.38.11.78 0 1.16.36.3.64.7.8 1.16.15.47.15.97 0 1.44-.16.46-.44.86-.8 1.16Z"/></svg>
+      </span>
+      <span class="tiny">Settings</span>
+    </button>
+  </nav>
+
+  <!-- Floating Analyze Button -->
+  <button id="fabAnalyze" class="fab" title="Analyze">▶</button>
+
+  <script>
+    // -------- State & Settings --------
+    const settingsKey = 'ppm_v3_settings';
+    const defaults = {
+      obsoleteMonths: 10,
+      overstockMonths: 6,
+      understockTargetDays: 45,
+      sopAgingDays: 14,
+      highValue: 300,
+      closeDate: '',
+      acc_inventory: 'inventory|parts inv|inv asset',
+      acc_grni: 'grni|receiving|accrual',
+      acc_wip: 'wip|repair order|ro',
+      acc_obsol: 'obsol|reserve|allowance',
+      acc_core: 'core|cores',
+      acc_deposits: 'deposit|unearned|sop'
+    };
+    const S = loadSettings();
+
+    function loadSettings(){ try { return {...defaults, ...(JSON.parse(localStorage.getItem(settingsKey))||{})}; } catch { return {...defaults}; } }
+    function saveSettings(){ localStorage.setItem(settingsKey, JSON.stringify(S)); }
+    function bindSettings(){ elSet('set_obsoleteMonths', S.obsoleteMonths); elSet('set_overstockMonths', S.overstockMonths); elSet('set_understockTargetDays', S.understockTargetDays); elSet('set_sopAgingDays', S.sopAgingDays); elSet('set_highValue', S.highValue); elSet('set_closeDate', S.closeDate); elSet('acc_inventory', S.acc_inventory); elSet('acc_grni', S.acc_grni); elSet('acc_wip', S.acc_wip); elSet('acc_obsol', S.acc_obsol); elSet('acc_core', S.acc_core); elSet('acc_deposits', S.acc_deposits); }
+    function elSet(id,v){ const el=document.getElementById(id); if(el) el.value = v ?? ''; }
+    function elStr(id){ const el=document.getElementById(id); return el? String(el.value||'').trim() : ''; }
+    function elNum(id,def=0){ const v=parseFloat(elStr(id).replace(/[$, ]/g,'')); return isFinite(v)?v:def; }
+
+    // -------- Tabs --------
+    const tabs = ['dashboard','uploads','findings','settings'];
+    const navButtons = document.querySelectorAll('.nav button');
+    navButtons.forEach(btn=>btn.addEventListener('click',()=>switchTab(btn.dataset.tab)));
+    function switchTab(name){
+      tabs.forEach(t=>document.getElementById('tab-'+t).classList.toggle('active', t===name));
+      navButtons.forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+      if(name==='settings') bindSettings();
+    }
+    document.getElementById('openUploads1').onclick = ()=> switchTab('uploads');
+
+    // -------- File Inputs (robust, mobile-friendly) --------
+    const picks = {
+      gl: document.getElementById('file_gl'),
+      inv: document.getElementById('file_inv'),
+      recv: document.getElementById('file_recv'),
+      ro: document.getElementById('file_ro'),
+      sop: document.getElementById('file_sop'),
+      recon: document.getElementById('file_recon'),
+      ret: document.getElementById('file_ret'),
+    };
+    const data = { gl:null, inv:null, recv:null, ro:null, sop:null, recon:null, ret:null };
+
+    for (const [k,input] of Object.entries(picks)){
+      const tile = input.closest('.file-drop');
+      tile.style.cursor = 'pointer';
+      tile.setAttribute('tabindex','0');
+      tile.setAttribute('role','button');
+      tile.setAttribute('aria-label', (tile.textContent||'').trim() + ' (tap to select)');
+      tile.addEventListener('click', () => input.click());
+      tile.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+
+      // Mobile hint
+      const hint = document.createElement('div');
+      hint.className = 'tiny muted hint';
+      hint.style.marginTop = '6px';
+      hint.textContent = 'Tap to select a CSV • or paste';
+      tile.appendChild(hint);
+
+      // "Paste CSV" link
+      const pasteLink = document.createElement('button');
+      pasteLink.type = 'button';
+      pasteLink.className = 'tiny';
+      pasteLink.style.cssText = 'margin-top:6px;border:none;background:transparent;color:#0ea5e9;text-decoration:underline;cursor:pointer;';
+      pasteLink.textContent = 'Paste CSV';
+      pasteLink.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openPasteDialog(k);
+      });
+      tile.appendChild(pasteLink);
+
+      // File handler with fallback
+      input.addEventListener('change', async e => {
+        const f = e.target.files?.[0]; if(!f) return;
+        try {
+          let text = '';
+          try { text = await f.text(); }
+          catch { text = await readFileAsText(f); }
+          const rows = parseCSV(text);
+          if (!rows || rows.length < 2) throw new Error('No rows detected. First line must be headers.');
+          data[k] = rows;
+          showLoaded(tile);
+          updateStatus();
+        } catch (err) {
+          showError(tile, err && err.message ? err.message : 'Could not read file');
+          alert('Could not read that CSV. Tips:\n• Move the file to Internal Storage > Downloads.\n• Ensure it is a plain .csv (not Excel .xlsx).\n• Try “Paste CSV” instead.');
+        }
+      });
+    }
+
+    function readFileAsText(file){
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result||''));
+        r.onerror = () => reject(r.error||new Error('FileReader error'));
+        r.readAsText(file);
+      });
+    }
+
+    function showLoaded(tile){
+      tile.querySelector('.errBadge')?.remove();
+      tile.querySelector('.okBadge')?.remove();
+      const ok = document.createElement('span');
+      ok.className = 'tiny pill good okBadge';
+      ok.style.marginLeft = '8px';
+      ok.textContent = 'Loaded';
+      tile.appendChild(ok);
+    }
+    function showError(tile, msg){
+      tile.querySelector('.okBadge')?.remove();
+      tile.querySelector('.errBadge')?.remove();
+      const er = document.createElement('span');
+      er.className = 'tiny pill bad errBadge';
+      er.style.marginLeft = '8px';
+      er.textContent = 'Error';
+      er.title = msg || 'Error';
+      tile.appendChild(er);
+    }
+
+    function updateStatus(){
+      const stat = document.getElementById('statusBadges'); stat.innerHTML = '';
+      const entries = [['GL', !!data.gl], ['Inventory', !!data.inv], ['Receiving', !!data.recv], ['RO Issues', !!data.ro], ['SOP', !!data.sop], ['Recon', !!data.recon], ['Returns', !!data.ret]];
+      for(const [label, ok] of entries){
+        const span = document.createElement('span');
+        span.className = 'pill ' + (ok? 'good':'warn');
+        span.textContent = ok ? `${label}: loaded` : `${label}: not loaded`;
+        stat.appendChild(span);
+      }
+    }
+
+    // -------- Paste CSV Dialog --------
+    const pasteDialog = document.getElementById('pasteDialog');
+    const pasteText = document.getElementById('pasteText');
+    const pasteTarget = document.getElementById('pasteTarget');
+    document.getElementById('pasteApply').addEventListener('click', (e)=>{
+      e.preventDefault();
+      try{
+        const t = pasteText.value || '';
+        const rows = parseCSV(t);
+        if (!rows || rows.length < 2) throw new Error('No rows detected.');
+        const k = pasteTarget.value;
+        data[k] = rows;
+        const tile = picks[k].closest('.file-drop');
+        showLoaded(tile);
+        updateStatus();
+        pasteDialog.close();
+        pasteText.value = '';
+      }catch(err){
+        alert('Paste failed: ' + (err?.message || 'Invalid CSV'));
+      }
+    });
+    function openPasteDialog(key){
+      pasteTarget.value = key;
+      pasteText.value = '';
+      pasteDialog.showModal();
+    }
+
+    // -------- Actions --------
+    document.getElementById('fabAnalyze').addEventListener('click', analyze);
+    document.getElementById('printReport').addEventListener('click', ()=> window.print());
+    document.getElementById('printReport1').addEventListener('click', ()=> window.print());
+
+    document.getElementById('saveSettings').addEventListener('click', ()=>{
+      S.obsoleteMonths=elNum('set_obsoleteMonths', defaults.obsoleteMonths);
+      S.overstockMonths=elNum('set_overstockMonths', defaults.overstockMonths);
+      S.understockTargetDays=elNum('set_understockTargetDays', defaults.understockTargetDays);
+      S.sopAgingDays=elNum('set_sopAgingDays', defaults.sopAgingDays);
+      S.highValue=elNum('set_highValue', defaults.highValue);
+      S.closeDate=elStr('set_closeDate');
+      S.acc_inventory=elStr('acc_inventory');
+      S.acc_grni=elStr('acc_grni');
+      S.acc_wip=elStr('acc_wip');
+      S.acc_obsol=elStr('acc_obsol');
+      S.acc_core=elStr('acc_core');
+      S.acc_deposits=elStr('acc_deposits');
+      saveSettings();
+      alert('Settings saved');
+    });
+
+    document.getElementById('downloadTemplates').addEventListener('click', downloadAllTemplates);
+    document.getElementById('downloadTemplates1').addEventListener('click', downloadAllTemplates);
+
+    document.getElementById('exportFindings').addEventListener('click', ()=>{
+      if(!window._findings || window._findings.length===0) return;
+      const csv = toCSV(window._findings);
+      downloadText(csv, 'ppm_findings_'+ts()+'.csv', 'text/csv');
+    });
+
+    function downloadAllTemplates(){
+      downloadText(templateGL(), 'template_GL.csv', 'text/csv');
+      downloadText(templateInventory(), 'template_Inventory.csv', 'text/csv');
+      downloadText(templateReceiving(), 'template_Receiving.csv', 'text/csv');
+      downloadText(templateRO(), 'template_RO_Issues.csv', 'text/csv');
+      downloadText(templateSOP(), 'template_SOP.csv', 'text/csv');
+      downloadText(templateRecon(), 'template_EOM_Recon.csv', 'text/csv');
+      downloadText(templateReturns(), 'template_Returns.csv', 'text/csv');
+    }
+
+    // -------- Analyze --------
+    function analyze(){
+      if(!data.gl || !data.inv){ alert('Please load GL and Inventory first (Uploads tab).'); switchTab('uploads'); return; }
+      try { runAnalysis(); switchTab('findings'); } catch(err){ console.error(err); alert('Analysis error: '+err.message); }
+    }
+
+    function runAnalysis(){
+      const gl = table(data.gl);
+      const inv = table(data.inv);
+      const recv = data.recv ? table(data.recv) : null;
+      const ro = data.ro ? table(data.ro) : null;
+      const sop = data.sop ? table(data.sop) : null;
+      const recon = data.recon ? table(data.recon) : null;
+      const ret = data.ret ? table(data.ret) : null;
+
+      // Inventory valuation (subledger)
+      const mInv = mapInventory(inv.headers);
+      const invRows = inv.rows.map(r=>({ part: strf(r,mInv.part), qoh: numf(r,mInv.qoh), cost: numf(r,mInv.cost), bin: strf(r,mInv.bin), lastSold: datef(r,mInv.lastSold) }));
+      const invVal = sum(invRows.map(x => x.qoh * x.cost));
+      const negVal = sum(invRows.filter(x=>x.qoh<0).map(x => x.qoh * x.cost));
+
+      // GL buckets
+      const mGL = mapGLInquiry(gl.headers);
+      const glRows = gl.rows.map(r=>({ account: strf(r,mGL.account), name: strf(r,mGL.name), balance: numf(r,mGL.balance) }));
+      const sumGL = (regexStr)=>{ if(!regexStr) return 0; const rx = new RegExp(regexStr,'i'); return sum(glRows.filter(x=> rx.test(x.account)||rx.test(x.name)).map(x=>x.balance)); };
+      const glInv = sumGL(S.acc_inventory);
+      const glGRNI = sumGL(S.acc_grni);
+      const glWIP = sumGL(S.acc_wip);
+      const glReserve = sumGL(S.acc_obsol);
+      const glCore = sumGL(S.acc_core);
+      const glDeposits = sumGL(S.acc_deposits);
+
+      // Optional evidence
+      const recvOutstanding = recv ? calcReceivingOutstanding(recv) : 0;
+      const roOpenParts = ro ? calcROOpenParts(ro) : 0;
+      const sopOutstanding = sop ? calcSOPOpen(sop) : 0;
+      const returnsOutstanding = ret ? calcReturnsOpen(ret) : 0;
+
+      // Obsolescence & overstock exposures
+      const obsoleteMonths = S.obsoleteMonths;
+      const overstockMonths = S.overstockMonths;
+      let obsoleteExposure = 0, overstockExposure = 0;
+      const today = S.closeDate ? parseDate(S.closeDate) || new Date() : new Date();
+      for(const x of invRows){
+        if (x.qoh > 0){
+          const m = monthsBetween(x.lastSold, today);
+          if (!x.lastSold || (m!==null && m >= obsoleteMonths)) {
+            obsoleteExposure += x.qoh * x.cost;
+          }
+        }
+      }
+      if (mInv.sales12>=0){
+        const invRows2 = inv.rows.map(r=>({ qoh: numf(r,mInv.qoh), cost: numf(r,mInv.cost), sales12: numf(r,mInv.sales12) }));
+        for(const it of invRows2){
+          if (it.qoh>0 && it.sales12>0){
+            const monthly = it.sales12/12; const monthsCover = it.qoh / monthly;
+            if (monthsCover > overstockMonths){
+              const targetQty = Math.ceil(overstockMonths * monthly);
+              const excess = Math.max(0, it.qoh - targetQty);
+              overstockExposure += excess * it.cost;
+            }
+          }
+        }
+      }
+
+      // Recon buckets
+      const reconBuckets = recon ? mapReconBuckets(recon) : {};
+
+      // Findings
+      const findings = [];
+      findings.push(varianceRow({
+        category:'Inventory asset',
+        gl:glInv, sub:invVal, recon:reconBuckets.inventory ?? null,
+        evidence: ev([
+          ['Negative on-hand value', fmtMoney(negVal)],
+          ['Open RO parts (RO file)', ro ? fmtMoney(roOpenParts) : null],
+          ['Receiving not invoiced (Receiving file)', recv ? fmtMoney(recvOutstanding) : null]
+        ]),
+        suggestions: sgg([
+          ['If GL > Subledger','Check GRNI accrual; post vendor invoices; verify duplicate receipts; were count adjustments posted?'],
+          ['If Subledger > GL','Check unposted vendor invoices; pending inventory adjustments; confirm month-end cutoff.'],
+          ['Always','Audit negatives; review open ROs with parts; clear stale WIP.']
+        ])
+      }));
+
+      if (glGRNI!==0 || recvOutstanding!==0 || (recon && reconBuckets.grni!=null)){
+        findings.push(varianceRow({
+          category:'GRNI / Receiving accrual',
+          gl:glGRNI, sub: recv ? recvOutstanding : null, recon: reconBuckets.grni ?? null,
+          evidence: ev([ ['Receiving file outstanding', recv ? fmtMoney(recvOutstanding) : null] ]),
+          suggestions: sgg([
+            ['If GL accrual > outstanding','Old accrual not relieved; post vendor invoice or reverse accrual.'],
+            ['If outstanding > GL accrual','Accrual under-recorded; investigate receipts missing from GL.'],
+            ['Cut-off','Confirm close date: deliveries after close shouldn\'t be accrued.']
+          ])
+        }));
+      }
+
+      if (glWIP!==0 || roOpenParts!==0 || (recon && reconBuckets.wip!=null)){
+        findings.push(varianceRow({
+          category:'WIP / Repair Orders',
+          gl:glWIP, sub: ro ? roOpenParts : null, recon: reconBuckets.wip ?? null,
+          evidence: ev([ ['Open RO parts value', ro ? fmtMoney(roOpenParts) : null] ]),
+          suggestions: sgg([
+            ['If GL WIP > open RO parts','Close/relieve parts on completed ROs; verify postings.'],
+            ['If open RO parts > GL WIP','WIP not captured in GL; ensure RO parts flow to WIP at month-end.'],
+            ['Process','Daily audit of ROs > 7 days; receive parts before RO posting.']
+          ])
+        }));
+      }
+
+      if (glDeposits!==0 || sopOutstanding!==0 || (recon && reconBuckets.deposits!=null)){
+        findings.push(varianceRow({
+          category:'SOP / Customer deposits',
+          gl:glDeposits, sub: sop ? sopOutstanding : null, recon: reconBuckets.deposits ?? null,
+          evidence: ev([ ['Aged SOP outstanding', sop ? fmtMoney(sopOutstanding) : null] ]),
+          suggestions: sgg([
+            ['If GL deposits > SOP outstanding','Old customer deposits not cleared; confirm delivery/credit/refund.'],
+            ['If SOP > GL deposits','Deposits held in DMS but not GL; correct GL mapping.'],
+            ['BDC/ASM','Daily SOP arrival calls; reschedule tracking; auto-cancel after threshold days.']
+          ])
+        }));
+      }
+
+      if (glCore!==0 || (recon && reconBuckets.core!=null)){
+        findings.push(varianceRow({
+          category:'Cores (inventory/liability)',
+          gl:glCore, sub:null, recon: reconBuckets.core ?? null,
+          evidence: '',
+          suggestions: sgg([
+            ['Accounts','Ensure core credits/charges map consistently; reconcile vendor core statements monthly.'],
+            ['Process','Tag cores at receipt; separate bins; weekly core return run & aging.']
+          ])
+        }));
+      }
+
+      if (glReserve!==0 || obsoleteExposure>0){
+        findings.push(varianceRow({
+          category:'Obsolescence reserve',
+          gl:glReserve, sub:obsoleteExposure, recon: reconBuckets.reserve ?? null,
+          evidence: ev([ ['Calculated obsolete exposure', fmtMoney(obsoleteExposure)] ]),
+          suggestions: sgg([
+            ['Policy', `Set reserve ≈ ${Math.round(100)}% of 12M-no-sale cost or per policy.`],
+            ['Action','Monthly reserve entry; align with aging buckets.'],
+            ['Cleanup','RPG/RIM returns, swaps, price reductions, bundle promos.']
+          ])
+        }));
+      }
+
+      if ((recon && reconBuckets.returns!=null) || returnsOutstanding!==0){
+        findings.push(varianceRow({
+          category:'Returns / RGA in-transit',
+          gl: reconBuckets.returns ?? null, sub: ret ? returnsOutstanding : null, recon: reconBuckets.returns ?? null,
+          evidence: ev([ ['Open returns value', ret ? fmtMoney(returnsOutstanding) : null] ]),
+          suggestions: sgg([
+            ['Process','Weekly RGA follow-up; confirm credits; move parts out of sellable bins.'],
+            ['Cut-off','After-close credits: keep in-transit; reverse when credited.']
+          ])
+        }));
+      }
+
+      // Summary tiles
+      const tiles = [
+        ['GL Inventory vs Subledger', glInv - invVal, 'Delta (GL - Subledger)'],
+        ['GRNI Accrual vs Outstanding', nonNullDelta(glGRNI, recvOutstanding), 'If both provided'],
+        ['WIP vs Open RO Parts', nonNullDelta(glWIP, roOpenParts), 'If both provided'],
+        ['Deposits vs SOP Outstanding', nonNullDelta(glDeposits, sopOutstanding), 'If both provided'],
+        ['Obsolete Exposure (calc)', obsoleteExposure, 'Based on last sold'],
+        ['Negative On-hand (value)', negVal, 'Investigate bins & postings']
+      ];
+      renderSummary(tiles);
+
+      // Render outputs
+      window._findings = findings;
+      renderVarianceTable(findings);
+      renderActions(findings);
+      renderPrevention(findings);
+    }
+
+    function nonNullDelta(a,b){ if(a==null||b==null) return null; return a-b; }
+
+    function varianceRow({category, gl, sub, recon, evidence, suggestions}){ const delta = (gl!=null && sub!=null) ? gl - sub : null; return { category, gl, sub, recon, delta, evidence, suggestions }; }
+    function ev(entries){ const parts=[]; for(const [k,v] of entries){ if(v!=null && v!=='') parts.push(`${k}: ${v}`); } return parts.join(' | '); }
+    function sgg(entries){ return entries.map(([when,what])=>`• ${when}: ${what}`).join('\n'); }
+
+    function renderSummary(tiles){
+      const grid = document.getElementById('summaryGrid'); grid.innerHTML='';
+      for(const [label,val,sub] of tiles){
+        if(val==null) continue;
+        const cls = val===0 ? 'good' : (Math.abs(val)<1e-6?'good':(val>0?'bad':'mid'));
+        const div=document.createElement('div');
+        div.className='card';
+        div.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div>
+            <div style="font-weight:800;font-size:16px">${label}</div>
+            <div class="tiny muted">${sub||''}</div>
+          </div>
+          <span class="pill ${cls}">${fmtMoney(val)}</span>
+        </div>`;
+        grid.appendChild(div);
+      }
+    }
+
+    function renderVarianceTable(rows){
+      const el = document.getElementById('varianceTable');
+      const thead = '<tr>' + ['Category','GL','Subledger/Calc','Recon','Delta','Evidence'].map(h=>`<th>${h}</th>`).join('') + '</tr>';
+      const tbody = rows.map(r => `<tr>
+        <td>${r.category}</td>
+        <td>${fmtMaybe(r.gl)}</td>
+        <td>${fmtMaybe(r.sub)}</td>
+        <td>${fmtMaybe(r.recon)}</td>
+        <td>${fmtMaybe(r.delta)}</td>
+        <td class="small">${(r.evidence||'').replace(/\n/g,'<br>')}</td>
+      </tr>`).join('');
+      el.querySelector('thead').innerHTML = thead;
+      el.querySelector('tbody').innerHTML = tbody;
+    }
+
+    function renderActions(rows){
+      const list = document.getElementById('actionList'); list.innerHTML='';
+      const actions=[]; for(const r of rows){ if(r.suggestions){ actions.push([r.category,r.suggestions]); } }
+      for(const [cat,text] of actions){
+        const div=document.createElement('div');
+        div.className='small';
+        div.style.display='grid';
+        div.style.gridTemplateColumns='auto 1fr';
+        div.style.gap='8px';
+        div.innerHTML=`<input type="checkbox"> <div><b>${cat}</b><pre class="small" style="white-space:pre-wrap;margin:4px 0 0">${text}</pre></div>`;
+        list.appendChild(div);
+      }
+    }
+
+    function renderPrevention(){
+      const ul = document.getElementById('preventionList'); ul.innerHTML='';
+      const items=[
+        'Daily: SOP aging check > threshold; call & reschedule; clear deposits on delivery.',
+        'Daily: Negative on-hand audit (investigate RO postings, bin counts, returns).',
+        'Daily: Receiving → post invoices same day; review GRNI balance.',
+        'Weekly: Open RO > 7 days review with service; relieve parts or close ROs.',
+        'Weekly: Core returns run; reconcile vendor core statements; separate core bins.',
+        'Monthly: EOM GL vs subledger reconciliation; document deltas & causes.',
+        'Monthly: Obsolescence reserve true-up; start returns/RPG on stale stock.',
+      ];
+      for(const t of items){ const li=document.createElement('li'); li.textContent=t; ul.appendChild(li); }
+    }
+
+    // ---------- CALCULATIONS FROM OPTIONAL FILES ----------
+    function calcReceivingOutstanding(recv){
+      const m = mapReceiving(recv.headers);
+      let total = 0;
+      for(const r of recv.rows){
+        const received = truthy(strf(r,m.received) || strf(r,m.status));
+        const invoiced = truthy(strf(r,m.invoiced) || strf(r,m.invoice));
+        const qty = numf(r,m.qty);
+        const unit = numf(r,m.unitCost);
+        const ext = numf(r,m.extCost);
+        if (received && !invoiced){ total += (ext || (qty*unit)); }
+      }
+      return total;
+    }
+
+    function calcROOpenParts(ro){
+      const m = mapRO(ro.headers);
+      let total = 0;
+      for(const r of ro.rows){
+        const status = strf(r,m.status);
+        const open = /open|wip|in[- ]?progress|active/i.test(status||'');
+        if(open){
+          const parts = numf(r,m.parts) || numf(r,m.partsExt) || 0;
+          total += parts;
+        }
+      }
+      return total;
+    }
+
+    function calcSOPOpen(sop){
+      const m = mapSOP(sop.headers);
+      let total = 0;
+      for(const r of sop.rows){
+        const arrived = truthy(strf(r,m.arrived));
+        const closed = truthy(strf(r,m.closed));
+        const qty = numf(r,m.qty);
+        const cost = numf(r,m.cost);
+        const ext = numf(r,m.ext) || (qty*cost);
+        const deposit = numf(r,m.deposit);
+        const outstanding = Math.max(ext - deposit, 0) || deposit || ext;
+        if(!arrived && !closed){ total += outstanding; }
+      }
+      return total;
+    }
+
+    function calcReturnsOpen(ret){
+      const m = mapReturns(ret.headers);
+      let total = 0;
+      for(const r of ret.rows){
+        const status = strf(r,m.status);
+        const open = /open|pending|in[- ]?transit|requested/i.test(status||'');
+        const amount = numf(r,m.amount) || (numf(r,m.qty)*numf(r,m.unitCost));
+        if(open){ total += amount; }
+      }
+      return total;
+    }
+
+    function mapReconBuckets(recon){
+      const m = mapRecon(recon.headers);
+      const buckets = { inventory:null, grni:null, wip:null, deposits:null, core:null, reserve:null, returns:null };
+      for(const r of recon.rows){
+        const name = (strf(r,m.category) || '').toLowerCase();
+        const amt = numf(r,m.amount);
+        if(/inventory/.test(name)) buckets.inventory = sum([buckets.inventory, amt]);
+        else if(/grni|accrual|receiving/.test(name)) buckets.grni = sum([buckets.grni, amt]);
+        else if(/wip|repair|ro/.test(name)) buckets.wip = sum([buckets.wip, amt]);
+        else if(/deposit|sop/.test(name)) buckets.deposits = sum([buckets.deposits, amt]);
+        else if(/core/.test(name)) buckets.core = sum([buckets.core, amt]);
+        else if(/obsol|reserve|allowance/.test(name)) buckets.reserve = sum([buckets.reserve, amt]);
+        else if(/return|rga|in[- ]?transit/.test(name)) buckets.returns = sum([buckets.returns, amt]);
+      }
+      return buckets;
+    }
+
+    // ---------- CSV TEMPLATES ----------
+    function templateGL(){
+      return 'Account,Name,Balance\n1200,Parts Inventory,250000\n2105,GRNI Accrual,12000\n1300,WIP Repair Orders,8000\n2200,Customer Deposits,5000\n2300,Core Liability,3500\n2600,Obsolescence Reserve,-15000\n';
+    }
+    function templateInventory(){
+      return 'PartNumber,Description,QOH,Cost,Bin,Last_Sold,Sales_12M\n04152-YZZA1,Oil Filter,120,3.50,A-01,2025-08-15,800\n17801-0P010,Air Filter,50,9.10,B-14,2024-10-01,30\n';
+    }
+    function templateReceiving(){
+      return 'PONumber,Invoice,Status,Received,Invoiced,Qty,Unit_Cost,Ext_Cost\nPO123,,Received,TRUE,FALSE,10,5.00,50.00\n';
+    }
+    function templateRO(){
+      return 'RO,Status,Parts_Cost,Parts_Ext\n12345,Open,120.00,120.00\n';
+    }
+    function templateSOP(){
+      return 'SO_Number,Arrived,Closed,Qty,Cost,Ext,Deposit\nSO001,FALSE,FALSE,1,200.00,200.00,50.00\n';
+    }
+    function templateRecon(){
+      return 'Category,Amount\nInventory,248500\nGRNI,12500\nWIP,7600\nDeposits,5200\nCore,3500\nObsolescence Reserve,-16000\nReturns,900\n';
+    }
+    function templateReturns(){
+      return 'RGA,Status,Qty,Unit_Cost,Amount\nRGA-001,In-Transit,4,30.00,120.00\n';
+    }
+
+    // ---------- TABLE HELPERS ----------
+    function table(rows){ return { headers: rows[0].map(x=>x.trim()), rows: rows.slice(1) }; }
+    function norm(s){ return (s||'').toString().toLowerCase().replace(/\s+/g,'').replace(/[^a-z0-9_]/g,''); }
+
+    function mapGLInquiry(h){ const n=h.map(norm); return { account: idx(n,['account','acct','accountnumber','acctno','glacct','gl']), name: idx(n,['name','description','acctname','accountname']), balance: idx(n,['balance','endingbalance','closebalance','amount','ytdbalance','thismonth','periodend','periodbalance']) }; }
+    function mapInventory(h){ const n=h.map(norm); return { part: idx(n,['part','partnumber','partno','p/n','part_num','partnum']), qoh: idx(n,['qoh','onhand','qtyonhand','quantityonhand']), cost: idx(n,['cost','unitcost','avgcost','averagecost']), bin: idx(n,['bin','location','binloc','binlocation']), lastSold: idx(n,['lastsold','lastsolddate','lastsale','lastsaledate']), sales12: idx(n,['sales12','sales_12m','sold12','saleslast12','saleslast12months','ly12sales']) }; }
+    function mapReceiving(h){ const n=h.map(norm); return { po: idx(n,['ponumber','po','purchaseorder']), invoice: idx(n,['invoice','invoicenumber','invno']), status: idx(n,['status']), received: idx(n,['received','rcvd']), invoiced: idx(n,['invoiced','posted']), qty: idx(n,['qty','quantity']), unitCost: idx(n,['unitcost','cost']), extCost: idx(n,['extcost','extendedcost','amount']) }; }
+    function mapRO(h){ const n=h.map(norm); return { ro: idx(n,['ro','ronumber']), status: idx(n,['status']), parts: idx(n,['partscost','parts_cost','parts']), partsExt: idx(n,['partsext','parts_total','partstotal','ext']) }; }
+    function mapSOP(h){ const n=h.map(norm); return { so: idx(n,['so','sonumber','specialorder']), arrived: idx(n,['arrived','here','received']), closed: idx(n,['closed','done','complete']), qty: idx(n,['qty','quantity']), cost: idx(n,['cost','unitcost']), ext: idx(n,['ext','amount','extended']), deposit: idx(n,['deposit','customerdeposit']) }; }
+    function mapRecon(h){ const n=h.map(norm); return { category: idx(n,['category','bucket','name']), amount: idx(n,['amount','balance','value']) }; }
+    function mapReturns(h){ const n=h.map(norm); return { id: idx(n,['rga','return','doc','ref']), status: idx(n,['status']), qty: idx(n,['qty','quantity']), unitCost: idx(n,['unitcost','cost']), amount: idx(n,['amount','value','ext']) }; }
+
+    function idx(n,keys){ for(let i=0;i<n.length;i++){ for(const k of keys){ if(n[i]===k) return i; if(n[i].startsWith(k)) return i; } } return -1; }
+    function strf(r,i){ return i>=0 ? String(r[i]||'').trim() : ''; }
+    function numf(r,i){ return i>=0 ? toNum(r[i]) : 0; }
+    function datef(r,i){ return i>=0 ? parseDate(r[i]) : null; }
+
+    // ---------- UTIL ----------
+    function parseCSV(text){
+      text = text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+      const lines = text.split('\n').filter(l=>l.trim().length>0);
+      const rows=[];
+      for(const line of lines){
+        const out=[]; let cur=''; let q=false;
+        for(let i=0;i<line.length;i++){
+          const ch=line[i];
+          if(ch==='\"'){
+            if(q && line[i+1]==='\"'){ cur+='\"'; i++; } else { q=!q; }
+          } else if(ch===',' && !q){ out.push(cur); cur=''; }
+          else { cur+=ch; }
+        }
+        out.push(cur); rows.push(out.map(f=>f.trim()));
+      }
+      return rows;
+    }
+    function toNum(x){ if(x==null) return 0; const s=String(x).replace(/[$, ]/g,'').trim(); const v=parseFloat(s); return isFinite(v)?v:0; }
+    function parseDate(val){ if(!val) return null; const s=String(val).trim(); if(!s) return null; let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/); if(m) return new Date(+m[1],+m[2]-1,+m[3]); m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/); if(m){ let y=+m[3]; if(y<100) y+=2000; return new Date(y,+m[1]-1,+m[2]); } const d=new Date(s); return isNaN(d)?null:d; }
+    function monthsBetween(d1,d2){ if(!d1||!d2) return null; const years=d2.getFullYear()-d1.getFullYear(); const months=d2.getMonth()-d1.getMonth(); const days=d2.getDate()-d1.getDate(); return years*12+months+(days>=0?0:-1); }
+    function sum(arr){ if(!Array.isArray(arr)) arr=[arr]; return arr.reduce((a,b)=>a+(Number(b)||0),0); }
+    function ts(){ return new Date().toISOString().slice(0,19).replace(/:/g,'-'); }
+    function downloadText(text, name, type){ const blob=new Blob([text],{type}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
+    function truthy(s){ return /^(y|yes|true|t|1|x)$/i.test(String(s||'')); }
+    function fmtMoney(v){ if(v==null) return ''; const neg=v<0; const n=Math.abs(v); return (neg?'-':'')+'$'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+    function fmtMaybe(v){ return v==null? '' : (typeof v==='number'? fmtMoney(v): String(v)); }
+
+    function toCSV(rows){
+      if(!rows || rows.length===0) return 'Category,GL,Subledger,Recon,Delta,Evidence\n';
+      const headers=['Category','GL','Subledger','Recon','Delta','Evidence'];
+      const esc = s => `"${String(s??'').replace(/"/g,'""')}"`;
+      const lines = [headers.join(',')];
+      for(const r of rows){
+        lines.push([r.category, r.gl, r.sub, r.recon, r.delta, (r.evidence||'')].map(esc).join(','));
+      }
+      return lines.join('\n');
+    }
+  </script>
+</body>
+</html>
